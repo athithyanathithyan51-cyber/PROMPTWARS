@@ -1,5 +1,23 @@
 import { NextResponse } from "next/server";
 
+// --- Gemini API request shape ---
+interface GeminiPart {
+  text: string;
+}
+
+interface GeminiContent {
+  role: "user" | "model";
+  parts: GeminiPart[];
+}
+
+interface GeminiPayload {
+  contents: GeminiContent[];
+  systemInstruction?: {
+    parts: GeminiPart[];
+  };
+}
+// ---------------------------------
+
 export async function POST(request: Request) {
   try {
     const { messages, systemInstruction } = await request.json();
@@ -29,7 +47,7 @@ const apiKey = process.env.GEMINI_API_KEY;   if (!apiKey) {
     });
 
     // Construct the payload
-    const payload: any = {
+    const payload: GeminiPayload = {
       contents: contents,
     };
 
