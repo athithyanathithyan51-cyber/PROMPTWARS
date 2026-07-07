@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import ReactMarkdown from "react-markdown";
 
 // Types definition
 interface Message {
@@ -358,68 +359,7 @@ export default function Home() {
     return result;
   };
 
-  // Formatter for markdown display in chat
-  const formatMarkdown = (text: string) => {
-    return text.split("\n").map((line, i) => {
-      let content: React.ReactNode = line;
 
-      // Handle bold styling **text**
-      if (line.includes("**")) {
-        const parts = line.split("**");
-        content = parts.map((part, index) =>
-          index % 2 === 1 ? (
-            <strong key={index} className="font-semibold text-slate-900 dark:text-slate-100">
-              {part}
-            </strong>
-          ) : (
-            part
-          )
-        );
-      }
-
-      // Handle bullet lists
-      if (line.trim().startsWith("* ") || line.trim().startsWith("- ")) {
-        const cleaned = line.trim().replace(/^(\*|-)\s+/, "");
-        return (
-          <li key={i} className="ml-5 list-disc my-1.5 text-slate-700 dark:text-slate-300">
-            {formatInlineBold(cleaned)}
-          </li>
-        );
-      }
-
-      // Handle numbered lists
-      const numberMatch = line.match(/^(\d+)\.\s(.*)/);
-      if (numberMatch) {
-        return (
-          <li key={i} className="ml-5 list-decimal my-1.5 text-slate-700 dark:text-slate-300">
-            {formatInlineBold(numberMatch[2])}
-          </li>
-        );
-      }
-
-      // Standard line formatting
-      return (
-        <p key={i} className="my-1.5 text-slate-700 dark:text-slate-300 leading-relaxed min-h-[1rem]">
-          {content}
-        </p>
-      );
-    });
-  };
-
-  // Helper for parsing inline bold text inside list items
-  const formatInlineBold = (text: string): React.ReactNode => {
-    if (!text.includes("**")) return text;
-    const parts = text.split("**");
-    return parts.map((part, index) =>
-      index % 2 === 1 ? (
-        <strong key={index} className="font-semibold text-slate-900 dark:text-slate-100">
-          {part}
-        </strong>
-      ) : (
-        part
-      )
-    );
-  };
 
   const clearChat = () => {
     setMessages([
@@ -571,11 +511,11 @@ export default function Home() {
                       : "bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-800 rounded-tl-none"
                   }`}
                 >
-                  <div className="prose prose-sm dark:prose-invert">
+                  <div className="prose prose-sm dark:prose-invert max-w-none">
                     {msg.role === "user" ? (
                       <p className="whitespace-pre-wrap">{msg.content}</p>
                     ) : (
-                      formatMarkdown(msg.content)
+                      <ReactMarkdown>{msg.content}</ReactMarkdown>
                     )}
                   </div>
                 </div>
