@@ -15,7 +15,7 @@ interface Complaint {
   type: string;
   description: string;
   location: string;
-  status: "Submitted";
+  status: "Submitted" | "In Review" | "Resolved";
   date: string;
 }
 
@@ -77,6 +77,14 @@ export default function Home() {
   const saveComplaints = (newComplaints: Complaint[]) => {
     setComplaints(newComplaints);
     localStorage.setItem("sb_complaints", JSON.stringify(newComplaints));
+  };
+
+  // Update a single complaint's status
+  const updateComplaintStatus = (id: string, newStatus: Complaint["status"]) => {
+    const updated = complaints.map((c) =>
+      c.id === id ? { ...c, status: newStatus } : c
+    );
+    saveComplaints(updated);
   };
 
   // Scroll to bottom of chat
@@ -232,7 +240,7 @@ export default function Home() {
         {
           id: (Date.now() + 1).toString(),
           role: "assistant",
-          content: `⚠️ **Error**: ${error.message || "Failed to connect to the Gemini backend. Please check your API key configurations."}`,
+          content: "⚠️ Something went wrong while connecting to the AI. Please try again in a moment.",
         },
       ]);
     } finally {
@@ -317,7 +325,7 @@ export default function Home() {
       setSchemes(parsedSchemes);
     } catch (error: any) {
       console.error("Schemes error:", error);
-      setSchemesRawText(`⚠️ **Error**: ${error.message || "Failed to fetch recommendation list. Check your configuration."}`);
+      setSchemesRawText("⚠️ Something went wrong while fetching scheme recommendations. Please check your connection and try again.");
     } finally {
       setIsSchemesLoading(false);
     }
@@ -373,25 +381,28 @@ export default function Home() {
   };
 
   return (
-    <div className="flex-1 flex flex-col bg-slate-50 dark:bg-slate-950 font-sans text-slate-800 dark:text-slate-100 transition-colors duration-200">
-      {/* Tricolor top border accent */}
-      <div className="h-1.5 w-full bg-gradient-to-r from-amber-500 via-white to-emerald-600"></div>
+    <div className="flex-1 flex flex-col bg-gray-50 font-sans text-gray-800">
+      {/* Tricolor top border — saffron | white | green */}
+      <div className="flex h-2 w-full">
+        <div className="flex-1 bg-orange-500"></div>
+        <div className="flex-1 bg-white border-y border-gray-200"></div>
+        <div className="flex-1 bg-green-600"></div>
+      </div>
 
-      {/* Main Header */}
-      <header className="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 py-3 sm:px-6 shadow-sm">
+      {/* Main Header — navy blue government banner */}
+      <header className="sticky top-0 z-40 bg-blue-900 border-b-4 border-orange-500 px-4 py-3 sm:px-6 shadow-md">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            {/* Spinning Ashoka Chakra SVG motif */}
-            <div className="relative flex items-center justify-center bg-blue-50 dark:bg-blue-950/40 p-2 rounded-full border border-blue-200 dark:border-blue-800">
+          <div className="flex items-center gap-4">
+            {/* Ashoka Chakra motif */}
+            <div className="flex items-center justify-center bg-white/10 p-2.5 rounded-full border border-white/20">
               <svg
-                className="w-8 h-8 text-blue-700 dark:text-blue-400"
+                className="w-9 h-9 text-white"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="1.2"
                 strokeLinecap="round"
               >
-                {/* 24-spoke Ashoka Chakra styling */}
                 <circle cx="12" cy="12" r="9" className="opacity-90" />
                 <circle cx="12" cy="12" r="2.5" fill="currentColor" />
                 <path d="M12 3v18M3 12h18M5.64 5.64l12.72 12.72M5.64 18.36L18.36 5.64" />
@@ -399,32 +410,30 @@ export default function Home() {
               </svg>
             </div>
             <div>
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-950 dark:text-white flex items-center gap-2">
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white flex items-center gap-2.5">
                 Smart Bharat
-                <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded bg-orange-500 text-white uppercase tracking-wide">
                   AI Civic Portal
                 </span>
               </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">
+              <p className="text-xs text-blue-200 hidden sm:block mt-0.5">
                 AI-powered companion for schemes, documentation, and complaints
               </p>
             </div>
           </div>
 
-          {/* Language selector bar */}
-          <div className="flex items-center gap-2 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg border border-slate-200 dark:border-slate-700 w-full sm:w-auto overflow-x-auto">
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400 pl-2 hidden md:inline">
-              Language:
-            </span>
+          {/* Language selector — styled for navy header */}
+          <div className="flex items-center gap-2 bg-white/10 border border-white/20 p-1 rounded-lg w-full sm:w-auto overflow-x-auto">
+            <span className="text-xs font-medium text-blue-200 pl-2 hidden md:inline">Language:</span>
             <div className="flex gap-1">
               {languages.map((lang) => (
                 <button
                   key={lang.name}
                   onClick={() => setSelectedLanguage(lang.name)}
-                  className={`text-xs px-2.5 py-1 rounded-md font-medium whitespace-nowrap transition-all duration-150 ${
+                  className={`text-xs px-2.5 py-1 rounded font-medium whitespace-nowrap transition-all duration-150 ${
                     selectedLanguage === lang.name
-                      ? "bg-white dark:bg-slate-800 text-indigo-700 dark:text-indigo-400 shadow-sm border border-slate-200/50 dark:border-slate-700/50"
-                      : "text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white hover:bg-white/40 dark:hover:bg-slate-800/30"
+                      ? "bg-white text-blue-900 shadow-sm"
+                      : "text-blue-100 hover:text-white hover:bg-white/20"
                   }`}
                 >
                   {lang.nativeName}
@@ -436,26 +445,26 @@ export default function Home() {
       </header>
 
       {/* Main Container */}
-      <main className="flex-1 max-w-7xl mx-auto w-full px-4 py-6 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+      <main className="flex-1 max-w-7xl mx-auto w-full px-4 py-6 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch bg-gray-50">
         
         {/* LEFT COLUMN: AI Chat Assistant (8 cols) */}
-        <section className="lg:col-span-8 flex flex-col bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden h-[600px] lg:h-[700px]">
+        <section className="lg:col-span-8 flex flex-col bg-white rounded-lg border border-gray-300 shadow overflow-hidden h-[600px] lg:h-[700px]">
           {/* Chat Header */}
-          <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-900/50">
+          <div className="p-4 border-b-2 border-blue-900 flex items-center justify-between bg-blue-900">
             <div className="flex items-center gap-2.5">
-              <span className="w-2.5 h-2.5 bg-emerald-500 rounded-full animate-pulse"></span>
+              <span className="w-2.5 h-2.5 bg-green-400 rounded-full animate-pulse"></span>
               <div>
-                <h2 className="font-semibold text-slate-950 dark:text-white text-sm sm:text-base">
+                <h2 className="font-semibold text-white text-sm sm:text-base tracking-wide">
                   Ask Bharat Assistant
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-blue-200">
                   Tuned for services, certificates, eligibility, and rules
                 </p>
               </div>
             </div>
             <button
               onClick={clearChat}
-              className="text-xs flex items-center gap-1 text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 px-2 py-1 rounded-md transition-colors"
+              className="text-xs flex items-center gap-1 text-blue-200 hover:text-white hover:bg-white/10 px-2 py-1 rounded transition-colors border border-white/20"
               title="Clear all messages"
             >
               <svg
@@ -476,7 +485,7 @@ export default function Home() {
           </div>
 
           {/* Chat Messages */}
-          <div className="flex-1 p-4 overflow-y-auto space-y-4 bg-slate-50/30 dark:bg-slate-900/30">
+          <div className="flex-1 p-4 overflow-y-auto space-y-4 bg-gray-50">
             {messages.map((msg) => (
               <div
                 key={msg.id}
@@ -488,8 +497,8 @@ export default function Home() {
                 <div
                   className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 border ${
                     msg.role === "user"
-                      ? "bg-indigo-50 dark:bg-indigo-950/60 border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300"
-                      : "bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
+                      ? "bg-blue-900 border-blue-800 text-white"
+                      : "bg-white border-gray-300 text-blue-900"
                   }`}
                 >
                   {msg.role === "user" ? (
@@ -505,13 +514,13 @@ export default function Home() {
 
                 {/* Message Bubble */}
                 <div
-                  className={`p-3.5 rounded-2xl text-sm border shadow-sm ${
+                  className={`p-3.5 rounded text-sm border shadow-sm ${
                     msg.role === "user"
-                      ? "bg-indigo-600 dark:bg-indigo-700 text-white border-indigo-700 rounded-tr-none"
-                      : "bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-800 rounded-tl-none"
+                      ? "bg-blue-900 text-white border-blue-800 rounded-tr-none"
+                      : "bg-white text-gray-800 border-gray-200 rounded-tl-none"
                   }`}
                 >
-                  <div className="prose prose-sm dark:prose-invert max-w-none">
+                  <div className="prose prose-sm max-w-none">
                     {msg.role === "user" ? (
                       <p className="whitespace-pre-wrap">{msg.content}</p>
                     ) : (
@@ -524,15 +533,15 @@ export default function Home() {
 
             {isChatLoading && (
               <div className="flex gap-3 max-w-[80%]">
-                <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0 text-slate-500">
+                <div className="w-8 h-8 rounded-full bg-white border border-gray-300 flex items-center justify-center shrink-0 text-blue-900">
                   <svg className="w-4 h-4 animate-pulse" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                   </svg>
                 </div>
-                <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-1">
-                  <span className="w-2 h-2 bg-slate-400 dark:bg-slate-500 rounded-full animate-bounce [animation-delay:-0.3s]"></span>
-                  <span className="w-2 h-2 bg-slate-400 dark:bg-slate-500 rounded-full animate-bounce [animation-delay:-0.15s]"></span>
-                  <span className="w-2 h-2 bg-slate-400 dark:bg-slate-500 rounded-full animate-bounce"></span>
+                <div className="p-3.5 rounded bg-white border border-gray-200 shadow-sm flex items-center gap-1">
+                  <span className="w-2 h-2 bg-blue-900 rounded-full animate-bounce [animation-delay:-0.3s]"></span>
+                  <span className="w-2 h-2 bg-blue-900 rounded-full animate-bounce [animation-delay:-0.15s]"></span>
+                  <span className="w-2 h-2 bg-blue-900 rounded-full animate-bounce"></span>
                 </div>
               </div>
             )}
@@ -540,8 +549,8 @@ export default function Home() {
           </div>
 
           {/* Bottom helper: Popular services pre-fills */}
-          <div className="p-3 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800">
-            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2 px-1">
+          <div className="p-3 bg-white border-t-2 border-gray-200">
+            <p className="text-[11px] font-bold text-blue-900 uppercase tracking-widest mb-2 px-1">
               Popular Civic Services Queries:
             </p>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
@@ -549,12 +558,12 @@ export default function Home() {
                 <button
                   key={idx}
                   onClick={() => handlePreFill(service.query)}
-                  className="flex items-center gap-2 p-2 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-800 text-left hover:border-indigo-400 dark:hover:border-indigo-600 hover:bg-indigo-50/20 transition-all shadow-sm group"
+                  className="flex items-center gap-2 p-2 bg-white rounded border border-gray-300 text-left hover:border-blue-900 hover:bg-blue-50 transition-all shadow-sm group"
                 >
-                  <div className="shrink-0 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg group-hover:bg-indigo-50 dark:group-hover:bg-indigo-950/40">
+                  <div className="shrink-0 p-1 bg-gray-100 rounded group-hover:bg-blue-100">
                     {service.icon}
                   </div>
-                  <span className="text-xs font-semibold text-slate-900 dark:text-slate-200 truncate">
+                  <span className="text-xs font-semibold text-gray-800 truncate">
                     {service.title}
                   </span>
                 </button>
@@ -568,7 +577,7 @@ export default function Home() {
               e.preventDefault();
               handleSendMessage(chatInput);
             }}
-            className="p-3 border-t border-slate-200 dark:border-slate-800 flex gap-2 items-center bg-white dark:bg-slate-900"
+            className="p-3 border-t-2 border-gray-200 flex gap-2 items-center bg-white"
           >
             <input
               id="chat-input"
@@ -576,12 +585,12 @@ export default function Home() {
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
               placeholder={`Ask in ${selectedLanguage}... e.g., 'What is PM Kisan Yojana eligibility?'`}
-              className="flex-1 bg-slate-100 dark:bg-slate-800 border-0 focus:ring-2 focus:ring-indigo-600 rounded-xl px-4 py-3 text-sm focus:outline-none text-slate-900 dark:text-white"
+              className="flex-1 bg-gray-100 border border-gray-300 focus:ring-2 focus:ring-blue-900 focus:border-blue-900 rounded px-4 py-3 text-sm focus:outline-none text-gray-900"
             />
             <button
               type="submit"
               disabled={isChatLoading || !chatInput.trim()}
-              className="bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-600 text-white font-medium p-3 rounded-xl transition-all shadow-sm flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+              className="bg-blue-900 hover:bg-blue-800 disabled:bg-gray-300 disabled:text-gray-400 text-white font-medium p-3 rounded transition-all shadow flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-blue-700 focus:ring-offset-2"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
@@ -591,63 +600,63 @@ export default function Home() {
         </section>
 
         {/* RIGHT COLUMN: Tabbed Sidebar Features (4 cols) */}
-        <section className="lg:col-span-4 flex flex-col bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden h-[600px] lg:h-[700px]">
-          
+        <section className="lg:col-span-4 flex flex-col bg-white rounded-lg border border-gray-300 shadow overflow-hidden h-[600px] lg:h-[700px]">
+
           {/* Tab Selection */}
-          <div className="flex border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
+          <div className="flex border-b-2 border-gray-200 bg-gray-50">
             <button
               onClick={() => setActiveTab("schemes")}
-              className={`flex-1 py-3 text-xs sm:text-sm font-semibold border-b-2 transition-all whitespace-nowrap text-center ${
+              className={`flex-1 py-3 text-xs sm:text-sm font-semibold border-b-2 -mb-0.5 transition-all whitespace-nowrap text-center ${
                 activeTab === "schemes"
-                  ? "border-amber-500 text-amber-600 dark:text-amber-400 bg-white dark:bg-slate-900"
-                  : "border-transparent text-slate-500 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100/50 dark:hover:bg-slate-800"
+                  ? "border-orange-500 text-blue-900 bg-white"
+                  : "border-transparent text-gray-500 hover:text-blue-900 hover:bg-gray-100"
               }`}
             >
               Schemes Finder
             </button>
             <button
               onClick={() => setActiveTab("report")}
-              className={`flex-1 py-3 text-xs sm:text-sm font-semibold border-b-2 transition-all whitespace-nowrap text-center ${
+              className={`flex-1 py-3 text-xs sm:text-sm font-semibold border-b-2 -mb-0.5 transition-all whitespace-nowrap text-center ${
                 activeTab === "report"
-                  ? "border-blue-600 text-blue-600 dark:text-blue-400 bg-white dark:bg-slate-900"
-                  : "border-transparent text-slate-500 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100/50 dark:hover:bg-slate-855"
+                  ? "border-blue-900 text-blue-900 bg-white"
+                  : "border-transparent text-gray-500 hover:text-blue-900 hover:bg-gray-100"
               }`}
             >
               Report Issue
             </button>
             <button
               onClick={() => setActiveTab("complaints")}
-              className={`flex-1 py-3 text-xs sm:text-sm font-semibold border-b-2 transition-all whitespace-nowrap text-center relative ${
+              className={`flex-1 py-3 text-xs sm:text-sm font-semibold border-b-2 -mb-0.5 transition-all whitespace-nowrap text-center relative ${
                 activeTab === "complaints"
-                  ? "border-emerald-600 text-emerald-600 dark:text-emerald-400 bg-white dark:bg-slate-900"
-                  : "border-transparent text-slate-500 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100/50 dark:hover:bg-slate-800"
+                  ? "border-green-600 text-blue-900 bg-white"
+                  : "border-transparent text-gray-500 hover:text-blue-900 hover:bg-gray-100"
               }`}
             >
               Complaints ({complaints.length})
               {complaints.length > 0 && (
-                <span className="absolute top-2 right-2 w-2 h-2 bg-emerald-500 rounded-full"></span>
+                <span className="absolute top-2 right-2 w-2 h-2 bg-green-500 rounded-full"></span>
               )}
             </button>
           </div>
 
           {/* Tab Content Panel */}
-          <div className="flex-1 p-4 overflow-y-auto">
+          <div className="flex-1 p-4 overflow-y-auto bg-white">
             
             {/* TAB 1: Personalized Scheme recommendations */}
             {activeTab === "schemes" && (
               <div className="space-y-4">
-                <div>
-                  <h3 className="font-semibold text-slate-900 dark:text-white text-base">
+                <div className="border-b border-gray-200 pb-3">
+                  <h3 className="font-bold text-blue-900 text-base tracking-tight">
                     Schemes for You
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-gray-500 mt-0.5">
                     Get custom recommendation cards for Indian government benefits
                   </p>
                 </div>
 
                 <form onSubmit={handleSchemesSubmit} className="space-y-3.5">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                    <label className="block text-xs font-semibold text-gray-700 mb-1 uppercase tracking-wide">
                       Age
                     </label>
                     <input
@@ -658,18 +667,18 @@ export default function Home() {
                       value={age}
                       onChange={(e) => setAge(e.target.value)}
                       placeholder="e.g. 28"
-                      className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 rounded-xl px-3.5 py-2 text-sm focus:outline-none"
+                      className="w-full bg-white border border-gray-300 focus:ring-2 focus:ring-blue-900 focus:border-blue-900 rounded px-3.5 py-2 text-sm focus:outline-none text-gray-900"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                    <label className="block text-xs font-semibold text-gray-700 mb-1 uppercase tracking-wide">
                       Occupation
                     </label>
                     <select
                       value={occupation}
                       onChange={(e) => setOccupation(e.target.value)}
-                      className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 rounded-xl px-3 py-2 text-sm focus:outline-none text-slate-900 dark:text-white"
+                      className="w-full bg-white border border-gray-300 focus:ring-2 focus:ring-blue-900 focus:border-blue-900 rounded px-3 py-2 text-sm focus:outline-none text-gray-900"
                     >
                       <option value="Student">Student</option>
                       <option value="Farmer">Farmer</option>
@@ -681,7 +690,7 @@ export default function Home() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                    <label className="block text-xs font-semibold text-gray-700 mb-1 uppercase tracking-wide">
                       State / UT
                     </label>
                     <input
@@ -690,14 +699,14 @@ export default function Home() {
                       value={stateName}
                       onChange={(e) => setStateName(e.target.value)}
                       placeholder="e.g. Maharashtra"
-                      className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 rounded-xl px-3.5 py-2 text-sm focus:outline-none"
+                      className="w-full bg-white border border-gray-300 focus:ring-2 focus:ring-blue-900 focus:border-blue-900 rounded px-3.5 py-2 text-sm focus:outline-none text-gray-900"
                     />
                   </div>
 
                   <button
                     type="submit"
                     disabled={isSchemesLoading}
-                    className="w-full bg-amber-600 hover:bg-amber-700 disabled:bg-slate-200 dark:disabled:bg-slate-800 text-white font-medium py-2.5 px-4 rounded-xl transition-all shadow-sm flex items-center justify-center gap-2 text-sm border-0 focus:outline-none"
+                    className="w-full bg-blue-900 hover:bg-blue-800 disabled:bg-gray-300 disabled:text-gray-400 text-white font-semibold py-2.5 px-4 rounded transition-all shadow flex items-center justify-center gap-2 text-sm border-0 focus:outline-none uppercase tracking-wide"
                   >
                     {isSchemesLoading ? (
                       <>
@@ -730,29 +739,29 @@ export default function Home() {
                 </form>
 
                 {/* Recommendations Result Display */}
-                <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+                <div className="mt-4 pt-4 border-t-2 border-gray-100">
                   {isSchemesLoading && (
                     <div className="space-y-2">
-                      <div className="h-4 bg-slate-200 dark:bg-slate-800 rounded animate-pulse w-3/4"></div>
-                      <div className="h-4 bg-slate-200 dark:bg-slate-800 rounded animate-pulse"></div>
-                      <div className="h-4 bg-slate-200 dark:bg-slate-800 rounded animate-pulse w-5/6"></div>
+                      <div className="h-4 bg-gray-200 rounded animate-pulse w-3/4"></div>
+                      <div className="h-4 bg-gray-200 rounded animate-pulse"></div>
+                      <div className="h-4 bg-gray-200 rounded animate-pulse w-5/6"></div>
                     </div>
                   )}
 
                   {!isSchemesLoading && schemes.length > 0 && (
                     <div className="space-y-3">
-                      <h4 className="text-xs font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
+                      <h4 className="text-xs font-bold text-blue-900 uppercase tracking-widest">
                         Recommended for Profile:
                       </h4>
                       {schemes.map((scheme, idx) => (
                         <div
                           key={idx}
-                          className="p-3 bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900 rounded-xl"
+                          className="p-3 bg-blue-50 border-l-4 border-blue-900 border border-blue-200 rounded"
                         >
-                          <h5 className="font-semibold text-emerald-900 dark:text-emerald-350 text-sm">
+                          <h5 className="font-semibold text-blue-900 text-sm">
                             {idx + 1}. {scheme.name}
                           </h5>
-                          <div className="text-xs text-slate-700 dark:text-slate-350 mt-1 pl-1 prose prose-xs dark:prose-invert max-w-none">
+                          <div className="text-xs text-gray-700 mt-1 pl-1 prose prose-xs max-w-none">
                             <ReactMarkdown>{scheme.eligibility}</ReactMarkdown>
                           </div>
                         </div>
@@ -761,12 +770,12 @@ export default function Home() {
                   )}
 
                   {!isSchemesLoading && !schemes.length && schemesRawText && (
-                    <div className="p-3 bg-amber-50/30 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-700 dark:text-slate-300 prose prose-sm dark:prose-invert max-w-none">
+                    <div className="p-3 bg-orange-50 border border-orange-200 rounded text-xs text-gray-800 prose prose-sm max-w-none">
                       <ReactMarkdown>{schemesRawText}</ReactMarkdown>
                     </div>
                   )}
                   {!isSchemesLoading && !schemes.length && !schemesRawText && (
-                    <div className="text-center py-6 text-slate-400 text-xs">
+                    <div className="text-center py-6 text-gray-400 text-xs">
                       Submit the profile form to get tailor-made schemes suggestions
                     </div>
                   )}
@@ -777,21 +786,21 @@ export default function Home() {
             {/* TAB 2: Report an Issue */}
             {activeTab === "report" && (
               <div className="space-y-4">
-                <div>
-                  <h3 className="font-semibold text-slate-900 dark:text-white text-base">
+                <div className="border-b border-gray-200 pb-3">
+                  <h3 className="font-bold text-blue-900 text-base tracking-tight">
                     Report a Civic Issue
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-gray-500 mt-0.5">
                     File a complaint directly in your browser. Stored locally in state
                   </p>
                 </div>
 
                 {issueSuccess && (
-                  <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl flex items-center gap-2.5">
-                    <svg className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                  <div className="p-3 bg-green-50 border border-green-300 rounded flex items-center gap-2.5">
+                    <svg className="w-5 h-5 text-green-700 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
-                    <div className="text-xs font-semibold text-emerald-800 dark:text-emerald-350">
+                    <div className="text-xs font-semibold text-green-800">
                       Grievance submitted successfully! Redirecting to tracker...
                     </div>
                   </div>
@@ -799,13 +808,13 @@ export default function Home() {
 
                 <form onSubmit={handleIssueSubmit} className="space-y-3.5">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                    <label className="block text-xs font-semibold text-gray-700 mb-1 uppercase tracking-wide">
                       Issue Type
                     </label>
                     <select
                       value={issueType}
                       onChange={(e) => setIssueType(e.target.value)}
-                      className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 rounded-xl px-3 py-2 text-sm focus:outline-none text-slate-900 dark:text-white"
+                      className="w-full bg-white border border-gray-300 focus:ring-2 focus:ring-blue-900 focus:border-blue-900 rounded px-3 py-2 text-sm focus:outline-none text-gray-900"
                     >
                       <option value="Broken streetlight">Broken streetlight</option>
                       <option value="Water supply">Water supply</option>
@@ -816,7 +825,7 @@ export default function Home() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                    <label className="block text-xs font-semibold text-gray-700 mb-1 uppercase tracking-wide">
                       Description
                     </label>
                     <textarea
@@ -825,12 +834,12 @@ export default function Home() {
                       onChange={(e) => setIssueDescription(e.target.value)}
                       rows={3}
                       placeholder="Explain the issue in detail (e.g. Streetlight not working for the last 3 days)..."
-                      className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none resize-none"
+                      className="w-full bg-white border border-gray-300 focus:ring-2 focus:ring-blue-900 focus:border-blue-900 rounded px-3.5 py-2.5 text-sm focus:outline-none resize-none text-gray-900"
                     ></textarea>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                    <label className="block text-xs font-semibold text-gray-700 mb-1 uppercase tracking-wide">
                       Location
                     </label>
                     <input
@@ -839,13 +848,13 @@ export default function Home() {
                       value={issueLocation}
                       onChange={(e) => setIssueLocation(e.target.value)}
                       placeholder="e.g. Ward No. 4, MG Road, Pune"
-                      className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none"
+                      className="w-full bg-white border border-gray-300 focus:ring-2 focus:ring-blue-900 focus:border-blue-900 rounded px-3.5 py-2.5 text-sm focus:outline-none text-gray-900"
                     />
                   </div>
 
                   <button
                     type="submit"
-                    className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 px-4 rounded-xl transition-all shadow-sm flex items-center justify-center text-sm border-0 focus:outline-none"
+                    className="w-full bg-blue-900 hover:bg-blue-800 text-white font-semibold py-2.5 px-4 rounded transition-all shadow flex items-center justify-center text-sm border-0 focus:outline-none uppercase tracking-wide"
                   >
                     Submit Civic Complaint
                   </button>
@@ -856,19 +865,19 @@ export default function Home() {
             {/* TAB 3: My Complaints List */}
             {activeTab === "complaints" && (
               <div className="space-y-4">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between border-b border-gray-200 pb-3">
                   <div>
-                    <h3 className="font-semibold text-slate-900 dark:text-white text-base">
+                    <h3 className="font-bold text-blue-900 text-base tracking-tight">
                       My Complaints
                     </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                    <p className="text-xs text-gray-500 mt-0.5">
                       Civic issues submitted during this browser session
                     </p>
                   </div>
                   {complaints.length > 0 && (
                     <button
                       onClick={() => saveComplaints([])}
-                      className="text-[10px] font-bold text-rose-600 hover:underline"
+                      className="text-[10px] font-bold text-red-600 hover:underline"
                     >
                       Clear History
                     </button>
@@ -876,8 +885,8 @@ export default function Home() {
                 </div>
 
                 {complaints.length === 0 ? (
-                  <div className="text-center py-12 text-slate-400 text-xs">
-                    <svg className="w-10 h-10 mx-auto text-slate-300 dark:text-slate-700 mb-2" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                  <div className="text-center py-12 text-gray-400 text-xs">
+                    <svg className="w-10 h-10 mx-auto text-gray-300 mb-2" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                     </svg>
                     No complaints registered yet. Use the 'Report Issue' tab to submit.
@@ -887,28 +896,57 @@ export default function Home() {
                     {complaints.map((c) => (
                       <div
                         key={c.id}
-                        className="p-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl space-y-2 shadow-sm"
+                        className="p-3.5 bg-white border border-gray-300 rounded space-y-2.5 shadow-sm"
                       >
                         <div className="flex justify-between items-center">
-                          <span className="text-xs font-bold text-slate-500 dark:text-slate-400 bg-slate-200/50 dark:bg-slate-800 px-2 py-0.5 rounded">
+                          <span className="text-xs font-bold text-gray-500 bg-gray-100 px-2 py-0.5 rounded font-mono border border-gray-200">
                             {c.id}
                           </span>
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/45 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
+                              c.status === "Submitted"
+                                ? "bg-amber-50 text-amber-700 border-amber-300"
+                                : c.status === "In Review"
+                                ? "bg-blue-50 text-blue-900 border-blue-300"
+                                : "bg-green-50 text-green-800 border-green-300"
+                            }`}
+                          >
+                            {c.status === "Submitted" && "🟡 "}
+                            {c.status === "In Review" && "🔵 "}
+                            {c.status === "Resolved" && "🟢 "}
                             {c.status}
                           </span>
                         </div>
                         <div>
-                          <span className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                          <span className="text-xs font-semibold text-gray-900">
                             Type: {c.type}
                           </span>
-                          <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+                          <p className="text-xs text-gray-600 mt-1 leading-relaxed">
                             {c.description}
                           </p>
                         </div>
-                        <div className="flex justify-between items-center text-[10px] text-slate-400 dark:text-slate-500 pt-1 border-t border-slate-200/50 dark:border-slate-800/50">
-                          <span className="truncate max-w-[70%]">📍 {c.location}</span>
+                        <div className="flex justify-between items-center text-[10px] text-gray-400">
+                          <span className="truncate max-w-[65%]">📍 {c.location}</span>
                           <span>📅 {c.date}</span>
                         </div>
+                        {c.status !== "Resolved" && (
+                          <div className="flex gap-1.5 pt-1.5 border-t border-gray-200">
+                            {c.status === "Submitted" && (
+                              <button
+                                onClick={() => updateComplaintStatus(c.id, "In Review")}
+                                className="flex-1 text-[10px] font-semibold py-1 px-2 rounded bg-blue-50 text-blue-900 border border-blue-300 hover:bg-blue-100 transition-colors"
+                              >
+                                Mark In Review
+                              </button>
+                            )}
+                            <button
+                              onClick={() => updateComplaintStatus(c.id, "Resolved")}
+                              className="flex-1 text-[10px] font-semibold py-1 px-2 rounded bg-green-50 text-green-800 border border-green-300 hover:bg-green-100 transition-colors"
+                            >
+                              Mark Resolved
+                            </button>
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -919,14 +957,34 @@ export default function Home() {
         </section>
       </main>
 
-      {/* Footer */}
-      <footer className="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 py-4 px-4 sm:px-6 mt-6">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
-          <div className="flex items-center gap-1.5 font-medium">
-            <span>🇮🇳</span>
-            <span>Smart Bharat — Secure Digital Platform for Empowering Citizens</span>
+      {/* Government-style formal footer */}
+      <footer className="bg-blue-900 border-t-4 border-orange-500 mt-6">
+        {/* Primary footer row */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <span className="text-2xl">🇮🇳</span>
+            <div>
+              <p className="text-white font-bold text-sm tracking-wide">Smart Bharat — AI Civic Portal</p>
+              <p className="text-blue-200 text-xs mt-0.5">Government of India Initiative &bull; Ministry of Electronics & Information Technology</p>
+            </div>
           </div>
-          <div>Powered by Google Gemini-2.5-Flash AI Companion</div>
+          <div className="text-blue-200 text-xs text-right">
+            <p>Powered by Google Gemini 2.5 Flash</p>
+            <p className="mt-0.5">A DEVENGERS PromptWars 2026 Submission</p>
+          </div>
+        </div>
+        {/* Secondary footer links row */}
+        <div className="border-t border-blue-800 bg-blue-950">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-blue-300">
+            <span>© 2026 Smart Bharat. All rights reserved.</span>
+            <div className="flex flex-wrap gap-4">
+              <a href="#" className="hover:text-white transition-colors">Privacy Policy</a>
+              <a href="#" className="hover:text-white transition-colors">Terms of Use</a>
+              <a href="#" className="hover:text-white transition-colors">Accessibility</a>
+              <a href="#" className="hover:text-white transition-colors">Sitemap</a>
+              <a href="#" className="hover:text-white transition-colors">Contact Us</a>
+            </div>
+          </div>
         </div>
       </footer>
     </div>
