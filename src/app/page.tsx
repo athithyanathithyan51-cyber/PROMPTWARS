@@ -752,20 +752,19 @@ export default function Home() {
                           <h5 className="font-semibold text-emerald-900 dark:text-emerald-350 text-sm">
                             {idx + 1}. {scheme.name}
                           </h5>
-                          <p className="text-xs text-slate-700 dark:text-slate-350 mt-1 pl-1">
-                            {scheme.eligibility}
-                          </p>
+                          <div className="text-xs text-slate-700 dark:text-slate-350 mt-1 pl-1 prose prose-xs dark:prose-invert max-w-none">
+                            <ReactMarkdown>{scheme.eligibility}</ReactMarkdown>
+                          </div>
                         </div>
                       ))}
                     </div>
                   )}
 
                   {!isSchemesLoading && !schemes.length && schemesRawText && (
-                    <div className="p-3 bg-amber-50/30 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-xl text-xs whitespace-pre-wrap text-slate-700 dark:text-slate-300 prose prose-sm dark:prose-invert">
-                      {formatMarkdown(schemesRawText)}
+                    <div className="p-3 bg-amber-50/30 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-700 dark:text-slate-300 prose prose-sm dark:prose-invert max-w-none">
+                      <ReactMarkdown>{schemesRawText}</ReactMarkdown>
                     </div>
                   )}
-
                   {!isSchemesLoading && !schemes.length && !schemesRawText && (
                     <div className="text-center py-6 text-slate-400 text-xs">
                       Submit the profile form to get tailor-made schemes suggestions

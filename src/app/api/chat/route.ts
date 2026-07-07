@@ -39,17 +39,22 @@ const apiKey = process.env.GEMINI_API_KEY;   if (!apiKey) {
       };
     }
 
-    // Call the Gemini 2.5 Flash API
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(payload),
-      }
-    );
+    // Helper: call Gemini API with a single 503-retry
+    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+    const fetchOptions: RequestInit = {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    };
+
+    let response = await fetch(geminiUrl, fetchOptions);
+
+    // Retry once on 503 (service unavailable) after a 1-second delay
+    if (response.status === 503) {
+      console.warn("Gemini API returned 503 — retrying in 1 second...");
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      response = await fetch(geminiUrl, fetchOptions);
+    }
 
     if (!response.ok) {
       const errorText = await response.text();
